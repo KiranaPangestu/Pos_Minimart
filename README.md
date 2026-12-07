@@ -1,192 +1,62 @@
-# Sistem POS Apotek
+# POS Minimart
 
-Sistem Point of Sale (POS) untuk apotek dengan PHP PDO dan hak akses multi-role.
+Aplikasi kasir (Point of Sale) sederhana untuk minimart, dibuat dengan PHP (PDO) dan MySQL. Repo ini dipakai untuk tugas UAS Web Project, bagian code review.
 
-## Fitur
+Ada tiga jenis akun: admin, kasir, dan gudang. Kasir mengurus penjualan, gudang mengurus barang, stok, dan pembelian dari vendor, sedangkan admin bisa membuka semuanya.
 
-### 🔐 Sistem Autentikasi
-- Login dengan username dan password
-- 3 level akses: Admin, Kasir, Gudang
-- Session management yang aman
+## Yang bisa dilakukan
 
-### 👨‍💼 Admin
-- Dashboard dengan statistik lengkap
-- Manajemen user (CRUD)
-- Manajemen kategori obat
-- Manajemen supplier
-- Laporan penjualan
-- Akses ke semua fitur
+- Login dengan pembagian hak akses per role
+- Kasir: cari barang, isi keranjang, hitung PPN dan diskon, cetak struk
+- Gudang: kelola data barang, penyesuaian stok, pembelian dari vendor
+- Admin: kelola user, kategori, vendor, customer, dan pengaturan toko
+- Laporan penjualan dan pembelian per rentang tanggal
 
-### 🛒 Kasir
-- Dashboard dengan statistik penjualan
-- Point of Sale (POS) dengan interface modern
-- Pencarian obat otomatis
-- Perhitungan PPN otomatis
-- Cetak struk transaksi
-- Laporan penjualan
+## Cara menjalankan
 
-### 📦 Gudang
-- Dashboard dengan statistik stok
-- Manajemen data obat (CRUD)
-- Sistem pembelian dari supplier
-- Manajemen stok dengan alert
-- Penyesuaian stok manual
+Yang dibutuhkan: PHP 7.4 atau lebih baru, MySQL/MariaDB, dan web server (Apache bawaan XAMPP sudah cukup).
 
-## Instalasi
+1. Taruh folder proyek ini di `htdocs` (kalau pakai XAMPP), misalnya `htdocs/pos_minimart`.
+2. Buat database baru bernama `pos_minimart`.
+3. Import file `database/schema.sql` ke database itu lewat phpMyAdmin. Jangan pakai `database/pos_minimart.sql`, itu versi lama dan tidak punya kolom `diskon` di tabel barang.
+4. Cek `config/database.php`. Bawaannya user `root` tanpa password, ubah kalau MySQL kamu beda.
+5. Buka `http://localhost/pos_minimart/` di browser.
 
-### 1. Persyaratan Sistem
-- PHP 7.4 atau lebih baru
-- MySQL 5.7 atau lebih baru
-- Web server (Apache/Nginx)
-- PDO MySQL extension
+Alternatifnya, buka `install.php` di browser dan biarkan dia membuat database dan tabelnya. Setelah selesai, hapus file itu.
 
-### 2. Setup Database
-1. Buat database MySQL dengan nama `pos_apotek`
-2. Import file `database/schema.sql` ke database
-3. Konfigurasi koneksi database di `config/database.php`
+Data barang tidak ikut disertakan, jadi tambahkan sendiri lewat menu Data Barang sebelum mencoba kasir.
 
-### 3. Konfigurasi
-Edit file `config/database.php`:
-```php
-private $host = 'localhost';
-private $db_name = 'pos_apotek';
-private $username = 'root';
-private $password = '';
-```
+## Akun bawaan
 
-### 4. Akses Sistem
-- URL: `http://localhost/pos_apotek/`
-- Otomatis redirect ke halaman login
+| Username | Password | Role |
+|----------|----------|------|
+| admin    | password | Admin |
+| kasir1   | password | Kasir |
+| gudang1  | password | Gudang |
 
-## Akun Default
+Ganti password-nya kalau aplikasi ini dipakai di luar keperluan belajar.
 
-| Username | Password | Role  | Akses |
-|----------|----------|-------|-------|
-| admin    | password | Admin | Semua fitur |
-| kasir1   | password | Kasir | POS dan laporan |
-| gudang1  | password | Gudang| Obat dan stok |
+## Hasil code review
 
-## Struktur File
+Waktu review, saya menemukan beberapa masalah dan memperbaiki tiga yang dampaknya paling besar. Semuanya sudah dites dengan request yang dimanipulasi, sebelum dan sesudah diperbaiki.
+
+1. Harga dan total dipercaya dari browser (`penjualan.php`). Sebelumnya server menyimpan angka yang dikirim klien apa adanya, jadi harga bisa diubah jadi Rp 1 lewat DevTools. Sekarang harga, diskon, PPN, total, dan kembalian dihitung ulang di server dari data database.
+2. Stok tidak divalidasi di server (`penjualan.php`). Jumlah melebihi stok bikin stok jadi minus, dan jumlah negatif malah menambah stok. Sekarang jumlah harus bilangan bulat minimal 1 dan stok dicek di dalam transaksi database.
+3. Pembelian bisa diselesaikan berkali-kali (`pembelian.php`). Request "complete" yang diulang menambah stok setiap kali. Sekarang status hanya bisa berubah dari pending ke completed satu kali.
+
+Masalah lain yang saya temukan tapi belum diperbaiki:
+
+- `install.php` bisa dibuka tanpa login
+- session tidak diregenerasi setelah login
+- admin bisa menghapus akunnya sendiri di menu user
+- input di-encode dua kali (`htmlspecialchars` di helper dan di model), jadi karakter seperti `&` bisa tampil aneh
+
+## Struktur folder
 
 ```
-pos_apotek/
-├── assets/
-│   └── css/
-│       └── style.css          # CSS utama
-├── config/
-│   ├── config.php             # Konfigurasi umum
-│   └── database.php           # Koneksi database
-├── database/
-│   └── schema.sql             # Database schema
-├── models/
-│   ├── User.php               # Model user
-│   ├── Obat.php               # Model obat
-│   ├── Penjualan.php          # Model penjualan
-│   ├── Pembelian.php          # Model pembelian
-│   ├── KategoriObat.php       # Model kategori
-│   └── Supplier.php           # Model supplier
-├── index.php                  # Halaman utama
-├── login.php                  # Halaman login
-├── logout.php                 # Logout
-├── dashboard.php              # Dashboard
-├── obat.php                   # CRUD obat
-├── penjualan.php              # POS kasir
-├── struk.php                  # Cetak struk
-├── pembelian.php              # Pembelian gudang
-├── stok.php                   # Manajemen stok
-├── laporan_penjualan.php      # Laporan penjualan
-├── kategori.php               # CRUD kategori
-├── supplier.php               # CRUD supplier
-├── users.php                  # CRUD user
-└── unauthorized.php           # Halaman akses ditolak
+assets/css/     tampilan
+config/         konfigurasi dan koneksi database
+database/       file SQL
+models/         class untuk akses tabel (Barang, Penjualan, User, dll)
+*.php           halaman-halaman aplikasi
 ```
-
-## Fitur Teknis
-
-### 🔒 Keamanan
-- Password hashing dengan `password_hash()`
-- Input sanitization dengan `htmlspecialchars()`
-- SQL injection prevention dengan PDO prepared statements
-- Role-based access control
-
-### 💾 Database
-- Normalized database design
-- Foreign key constraints
-- Auto-generated transaction numbers
-- Audit trail dengan timestamps
-
-### 🎨 Interface
-- Responsive design
-- Modern CSS dengan grid dan flexbox
-- Interactive JavaScript untuk POS
-- Print-friendly receipt design
-
-### 📊 Laporan
-- Filter berdasarkan tanggal
-- Summary statistik
-- Export ke PDF (struk)
-- Real-time dashboard updates
-
-## Cara Penggunaan
-
-### 1. Login
-- Buka `http://localhost/pos_apotek/`
-- Gunakan akun default atau yang dibuat admin
-
-### 2. Kasir - Transaksi Penjualan
-1. Masuk ke menu "Penjualan"
-2. Cari obat dengan mengetik di search box
-3. Klik obat untuk menambah ke keranjang
-4. Atur jumlah dengan tombol +/- atau input manual
-5. Masukkan jumlah bayar
-6. Klik "Proses Transaksi"
-7. Struk akan otomatis dicetak
-
-### 3. Gudang - Pembelian Obat
-1. Masuk ke menu "Pembelian"
-2. Pilih supplier dan tanggal
-3. Tambah item obat dengan jumlah dan harga
-4. Simpan pembelian
-5. Klik "Terima" untuk update stok
-
-### 4. Admin - Manajemen
-1. Buat user baru di "Manajemen User"
-2. Kelola kategori di "Kategori Obat"
-3. Kelola supplier di "Supplier"
-4. Lihat laporan di "Laporan Penjualan"
-
-## Troubleshooting
-
-### Database Connection Error
-- Pastikan MySQL service running
-- Check username/password di `config/database.php`
-- Pastikan database `pos_apotek` sudah dibuat
-
-### Permission Denied
-- Pastikan web server memiliki akses read/write ke folder
-- Check file permissions (755 untuk folder, 644 untuk file)
-
-### CSS Tidak Load
-- Pastikan path ke `assets/css/style.css` benar
-- Check browser console untuk error
-
-## Pengembangan
-
-### Menambah Fitur Baru
-1. Buat model di folder `models/`
-2. Buat controller/view di root
-3. Update sidebar navigation
-4. Update role permissions di `requireRole()`
-
-### Custom Styling
-- Edit `assets/css/style.css`
-- Gunakan CSS Grid dan Flexbox
-- Responsive design untuk mobile
-
-## Lisensi
-
-Project ini dibuat untuk keperluan pembelajaran dan dapat digunakan secara bebas.
-
-## Support
-
-Untuk pertanyaan atau bug report, silakan buat issue di repository atau hubungi developer.
